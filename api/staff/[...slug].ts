@@ -199,7 +199,9 @@ export async function GET(request: Request) {
     }
 
     if (url.pathname !== "/api/staff/chargers") {
-      return new Response("not found", { status: 404, headers: BASE_HEADERS });
+      // TEMPORARY debug: show the actual pathname Vercel is giving us, so the real
+      // routing match can be fixed instead of guessed at a second time.
+      return Response.json({ debug: true, actualPathname: url.pathname, fullUrl: request.url }, { status: 404, headers: BASE_HEADERS });
     }
 
     const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
