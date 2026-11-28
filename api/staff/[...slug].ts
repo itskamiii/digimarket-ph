@@ -177,48 +177,38 @@ function unauthorizedJson() {
 }
 
 // This file is Vercel's catch-all convention (api/staff/[...slug].ts) so one function
-// serves both /api/staff/chargers (the page) and /api/staff/chargers/data (the JSON
-// endpoint) — vercel.json rewrites the clean public paths (/staff/chargers and
-// /staff/chargers/data) onto these 1:1, so pathname here always matches one of exactly
-// two known values. Anything else 404s rather than falling through to either handler.
+// serves both the page and its JSON data endpoint. Vercel's catch-all routing
+// preserves the ORIGINAL public pathname (/staff/chargers, /staff/chargers/data) in
+// request.url rather than rewriting it to the /api/... destination — confirmed by
+// deploying a temporary debug response and reading back the real value, rather than
+// assumed. Anything else 404s rather than falling through to either handler.
 export async function GET(request: Request) {
-  // TEMPORARY: surface the real error instead of a blank 500 while we're debugging a
-  // deploy issue. Remove this try/catch once the route is confirmed working.
-  try {
-    const url = new URL(request.url);
-    const authed = isAuthenticated(request);
+  const url = new URL(request.url);
+  const authed = isAuthenticated(request);
 
-    if (url.pathname === "/api/staff/chargers/data") {
-      if (!authed) return unauthorizedJson();
-      const q = url.searchParams.get("q");
-      if (q !== null) {
-        return Response.json({ results: searchChargers(CHARGERS, q) }, { headers: BASE_HEADERS });
-      }
-      // No ?q= at all — the literal "raw data" dump (still gated behind auth).
-      return Response.json({ chargers: CHARGERS }, { headers: BASE_HEADERS });
+  if (url.pathname === "/staff/chargers/data") {
+    if (!authed) return unauthorizedJson();
+    const q = url.searchParams.get("q");
+    if (q !== null) {
+      return Response.json({ results: searchChargers(CHARGERS, q) }, { headers: BASE_HEADERS });
     }
-
-    if (url.pathname !== "/api/staff/chargers") {
-      // TEMPORARY debug: show the actual pathname Vercel is giving us, so the real
-      // routing match can be fixed instead of guessed at a second time.
-      return Response.json({ debug: true, actualPathname: url.pathname, fullUrl: request.url }, { status: 404, headers: BASE_HEADERS });
-    }
-
-    const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
-    return new Response(html, {
-      headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
-    });
-  } catch (err) {
-    return Response.json(
-      { debug: true, message: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined },
-      { status: 500, headers: BASE_HEADERS }
-    );
+    // No ?q= at all — the literal "raw data" dump (still gated behind auth).
+    return Response.json({ chargers: CHARGERS }, { headers: BASE_HEADERS });
   }
+
+  if (url.pathname !== "/staff/chargers") {
+    return new Response("not found", { status: 404, headers: BASE_HEADERS });
+  }
+
+  const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
+  return new Response(html, {
+    headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
+  });
 }
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/staff/chargers") {
+  if (url.pathname !== "/staff/chargers") {
     return new Response("not found", { status: 404, headers: BASE_HEADERS });
   }
 
