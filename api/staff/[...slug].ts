@@ -3,8 +3,8 @@
 // server-rendered page + JSON endpoint, gated by a shared passcode, reachable only via
 // an unlinked route (/staff/chargers — see vercel.json's rewrites). Never linked from
 // navigation, the footer, or any sitemap.
-import chargersData from "../../data/chargers.json";
-import { searchChargers, type Charger } from "../../server/chargerMatch.js";
+import { chargers as CHARGERS } from "../../data/chargers.js";
+import { searchChargers } from "../../server/chargerMatch.js";
 import { getClientIp } from "../../server/rateLimit.js";
 import {
   allowStaffLoginAttempt,
@@ -15,7 +15,6 @@ import {
   verifyPasscode,
 } from "../../server/staffAuth.js";
 
-const CHARGERS = chargersData.chargers as Charger[];
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 // Applied to every response this route returns, success or failure, HTML or JSON — this

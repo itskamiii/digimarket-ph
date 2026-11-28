@@ -51,7 +51,7 @@ server/                       Shared server-side logic imported by api/ function
   db.ts, supabase.ts, paymentProofs.ts, paymongo.ts (dormant), lalamove.ts, notify.ts,
   rateLimit.ts, staffAuth.ts, chargerMatch.ts, types.ts
 
-data/chargers.json             Charger-compatibility data for the staff tool — not shipped to
+data/chargers.ts                Charger-compatibility data for the staff tool — not shipped to
                                 the public site at all, only ever read server-side
 
 src/                          React app
@@ -107,16 +107,16 @@ A private, staff-only tool at `/staff/chargers` — type a camera model, see whi
 
 Also run the `staff_login_attempts` table migration in `supabase/schema.sql` (same file as always — safe to re-run).
 
-**Adding a charger or camera model:** edit `data/chargers.json` directly — no component code to touch. Each entry:
+**Adding a charger or camera model:** edit `data/chargers.ts` directly — no component code to touch. It's a plain array (not `.json`, specifically to sidestep any JSON-module-import ambiguity in Vercel's build — same data shape either way), one object per charger:
 
-```json
+```ts
 {
-  "id": "unique-slug",
-  "name": "Display name, e.g. Casio BC-31L",
-  "battery": "Battery code(s) this charger takes",
-  "models": ["Camera model strings it fits — brand prefix optional, see below"],
-  "note": "Optional — caveats, uncertainty, what it's NOT for",
-  "quantity_on_hand": 4
+  id: "unique-slug",
+  name: "Display name, e.g. Casio BC-31L",
+  battery: "Battery code(s) this charger takes",
+  models: ["Camera model strings it fits — brand prefix optional, see below"],
+  note: "Optional — caveats, uncertainty, what it's NOT for",
+  quantity_on_hand: 4,
 }
 ```
 
