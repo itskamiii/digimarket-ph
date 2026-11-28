@@ -271,3 +271,22 @@ grant select, insert, update, delete on public.kits to service_role;
 grant select, insert, update, delete on public.order_items to service_role;
 grant select, insert, update, delete on public.subscribers to service_role;
 grant select, insert, update, delete on public.checkout_attempts to service_role;
+
+-- Rate-limits failed passcode attempts on the private staff charger lookup tool
+-- (server/staffAuth.ts) — same shape/purpose as checkout_attempts, kept as its own
+-- table rather than shared, since mixing customer-checkout abuse-prevention with
+-- staff-login security is its own footgun.
+create table if not exists staff_login_attempts (
+  id bigint generated always as identity primary key,
+  ip_address text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists staff_login_attempts_ip_created_idx on staff_login_attempts(ip_address, created_at);
+alter table staff_login_attempts enable row level security;
+grant select, insert, update, delete on public.staff_login_attempts to service_role;
+
+select cron.schedule(
+  'prune-staff-login-attempts',
+  '0 * * * *',
+  $$ delete from staff_login_attempts where created_at < now() - interval '1 day'; $$
+);

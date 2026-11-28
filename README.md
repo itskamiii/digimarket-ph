@@ -27,10 +27,11 @@ Instagram: [@digimarket_ph](https://instagram.com/digimarket_ph)
 ## Project structure
 
 ```
-api/                          Vercel serverless functions — capped at 11 of Vercel's Hobby-plan
-                               12-per-deployment limit, so a few double up on responsibilities
-                               (query params / a body field pick the branch) rather than each
-                               getting its own file
+api/                          Vercel serverless functions — at 12 of Vercel's Hobby-plan
+                               12-per-deployment limit (no headroom left for new functions
+                               without consolidating an existing one), so several double up
+                               on responsibilities (query params / a body field pick the
+                               branch) rather than each getting its own file
   checkout.ts                   Main checkout endpoint
   checkout/                     Sub-endpoints — Lalamove fee preview, upload proof of payment,
                                  submit a layaway balance payment, verify a payment/balance/
@@ -43,10 +44,15 @@ api/                          Vercel serverless functions — capped at 11 of Ve
   products.ts                   Catalog feed
   subscribe.ts                  Collection-drop email list — subscribe and unsubscribe
                                  (action: "unsubscribe" in the body)
+  staff/[...slug].ts            Private staff charger lookup tool — see "Staff charger lookup
+                                 tool" below
 
 server/                       Shared server-side logic imported by api/ functions
   db.ts, supabase.ts, paymentProofs.ts, paymongo.ts (dormant), lalamove.ts, notify.ts,
-  rateLimit.ts, types.ts
+  rateLimit.ts, staffAuth.ts, chargerMatch.ts, types.ts
+
+data/chargers.json             Charger-compatibility data for the staff tool — not shipped to
+                                the public site at all, only ever read server-side
 
 src/                          React app
   components/, context/, hooks/, lib/
@@ -90,6 +96,35 @@ npm run sync-images
 ```
 
 then commit whatever changed under `public/unit-photos/` and push — that commit-and-redeploy is the one extra step this costs over the old "upload to Supabase and it's instantly live" flow.
+
+## Staff charger lookup tool
+
+A private, staff-only tool at `/staff/chargers` — type a camera model, see which charger fits it. Never linked from the site (no nav/footer/sitemap entry), `noindex`ed, and gated server-side by a shared passcode before either the page or its data endpoint will respond — there's no client-side-only check to bypass.
+
+**Setup (Vercel → Project → Settings → Environment Variables):**
+- `STAFF_CHARGERS_PASSCODE` — the passcode staff type in to log in. Anything memorable; it's not tied to any account.
+- `STAFF_SESSION_SECRET` — a long random string (e.g. `openssl rand -hex 32`) used only to sign the login session cookie. Rotating it logs everyone out instantly.
+
+Also run the `staff_login_attempts` table migration in `supabase/schema.sql` (same file as always — safe to re-run).
+
+**Adding a charger or camera model:** edit `data/chargers.json` directly — no component code to touch. Each entry:
+
+```json
+{
+  "id": "unique-slug",
+  "name": "Display name, e.g. Casio BC-31L",
+  "battery": "Battery code(s) this charger takes",
+  "models": ["Camera model strings it fits — brand prefix optional, see below"],
+  "note": "Optional — caveats, uncertainty, what it's NOT for",
+  "quantity_on_hand": 4
+}
+```
+
+`quantity_on_hand` is optional (only the AA charger currently has it — shows as "N on hand" on its card). Matching is case/dash/space-insensitive and ignores common brand/series words (Casio, Exilim, Sony, Alpha, Fujifilm, FinePix, Panasonic, Lumix, Sanyo, Xacti, Nikon, Coolpix — see `server/chargerMatch.ts`'s `BRAND_STOPWORDS` to extend this list), so model strings can include or omit the brand freely. Exact matches rank first, then prefix, then contains.
+
+**Logging in as staff:** go to `digimarketph.com/staff/chargers`, enter the passcode. Session lasts 7 days; "Log out" clears it immediately. 5 wrong attempts per IP locks out further tries for 15 minutes.
+
+**A real constraint worth knowing:** this tool took the 12th of Vercel Hobby's 12-serverless-function cap — there's no room left to add another `/api` endpoint without first consolidating two existing ones (same pattern used throughout `api/checkout/`, `api/order-status.ts`, etc.).
 
 ## Deployment
 
