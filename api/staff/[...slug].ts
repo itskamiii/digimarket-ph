@@ -183,27 +183,36 @@ function unauthorizedJson() {
 // /staff/chargers/data) onto these 1:1, so pathname here always matches one of exactly
 // two known values. Anything else 404s rather than falling through to either handler.
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const authed = isAuthenticated(request);
+  // TEMPORARY: surface the real error instead of a blank 500 while we're debugging a
+  // deploy issue. Remove this try/catch once the route is confirmed working.
+  try {
+    const url = new URL(request.url);
+    const authed = isAuthenticated(request);
 
-  if (url.pathname === "/api/staff/chargers/data") {
-    if (!authed) return unauthorizedJson();
-    const q = url.searchParams.get("q");
-    if (q !== null) {
-      return Response.json({ results: searchChargers(CHARGERS, q) }, { headers: BASE_HEADERS });
+    if (url.pathname === "/api/staff/chargers/data") {
+      if (!authed) return unauthorizedJson();
+      const q = url.searchParams.get("q");
+      if (q !== null) {
+        return Response.json({ results: searchChargers(CHARGERS, q) }, { headers: BASE_HEADERS });
+      }
+      // No ?q= at all — the literal "raw data" dump (still gated behind auth).
+      return Response.json({ chargers: CHARGERS }, { headers: BASE_HEADERS });
     }
-    // No ?q= at all — the literal "raw data" dump (still gated behind auth).
-    return Response.json({ chargers: CHARGERS }, { headers: BASE_HEADERS });
-  }
 
-  if (url.pathname !== "/api/staff/chargers") {
-    return new Response("not found", { status: 404, headers: BASE_HEADERS });
-  }
+    if (url.pathname !== "/api/staff/chargers") {
+      return new Response("not found", { status: 404, headers: BASE_HEADERS });
+    }
 
-  const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
-  return new Response(html, {
-    headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
-  });
+    const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
+    return new Response(html, {
+      headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
+    });
+  } catch (err) {
+    return Response.json(
+      { debug: true, message: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined },
+      { status: 500, headers: BASE_HEADERS }
+    );
+  }
 }
 
 export async function POST(request: Request) {
