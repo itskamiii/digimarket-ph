@@ -44,7 +44,7 @@ api/                          Vercel serverless functions — at 12 of Vercel's 
   products.ts                   Catalog feed
   subscribe.ts                  Collection-drop email list — subscribe and unsubscribe
                                  (action: "unsubscribe" in the body)
-  staff/[...slug].ts            Private staff charger lookup tool — see "Staff charger lookup
+  staff/chargers.ts              Private staff charger lookup tool — see "Staff charger lookup
                                  tool" below
 
 server/                       Shared server-side logic imported by api/ functions

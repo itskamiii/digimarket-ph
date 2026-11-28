@@ -6,6 +6,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/staff/chargers/:path*", "destination": "/api/staff/chargers/:path*" }
+    { "source": "/staff/chargers", "destination": "/api/staff/chargers" }
   ]
 }

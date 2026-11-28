@@ -149,7 +149,7 @@ function toolPage(): string {
       function runSearch(q) {
         if (controller) controller.abort();
         controller = new AbortController();
-        fetch('/staff/chargers/data?q=' + encodeURIComponent(q), { signal: controller.signal, credentials: 'same-origin' })
+        fetch('/staff/chargers?q=' + encodeURIComponent(q), { signal: controller.signal, credentials: 'same-origin' })
           .then(function (res) {
             if (res.status === 401) { window.location.reload(); return null; }
             return res.json();
@@ -176,28 +176,29 @@ function unauthorizedJson() {
   return Response.json({ error: "unauthorized" }, { status: 401, headers: BASE_HEADERS });
 }
 
-// This file is Vercel's catch-all convention (api/staff/[...slug].ts) so one function
-// serves both the page and its JSON data endpoint. Vercel's catch-all routing
-// preserves the ORIGINAL public pathname (/staff/chargers, /staff/chargers/data) in
-// request.url rather than rewriting it to the /api/... destination — confirmed by
-// deploying a temporary debug response and reading back the real value, rather than
-// assumed. Anything else 404s rather than falling through to either handler.
+// Everything — the page, live search, and the raw-data check — lives on this one URL
+// (/staff/chargers), distinguished by query params rather than a sub-path. Earlier this
+// used a separate /staff/chargers/data path via a Vercel catch-all function
+// (api/staff/[...slug].ts); that path's rewrite never reliably reached the function in
+// production (confirmed live: it 404'd even hit directly, bypassing the rewrite
+// entirely), so this folds "the data endpoint" into the same confirmed-working route —
+// ?q=<term> for live search, ?raw=1 for the full dump, neither for the HTML page.
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  if (url.pathname !== "/staff/chargers") {
+    return new Response("not found", { status: 404, headers: BASE_HEADERS });
+  }
+
   const authed = isAuthenticated(request);
 
-  if (url.pathname === "/staff/chargers/data") {
+  if (url.searchParams.has("raw") || url.searchParams.has("q")) {
     if (!authed) return unauthorizedJson();
     const q = url.searchParams.get("q");
     if (q !== null) {
       return Response.json({ results: searchChargers(CHARGERS, q) }, { headers: BASE_HEADERS });
     }
-    // No ?q= at all — the literal "raw data" dump (still gated behind auth).
+    // ?raw=1, no ?q= at all — the literal "raw data" dump (still gated behind auth).
     return Response.json({ chargers: CHARGERS }, { headers: BASE_HEADERS });
-  }
-
-  if (url.pathname !== "/staff/chargers") {
-    return new Response("not found", { status: 404, headers: BASE_HEADERS });
   }
 
   const html = authed ? toolPage() : loginPage(url.searchParams.get("error") === "1");
