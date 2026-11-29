@@ -85,11 +85,11 @@ Run `supabase/schema.sql` once in the Supabase SQL Editor. It's safe to re-run �
 
 ### Images
 
-Unit photos and payment QR codes are served straight from this repo (`public/unit-photos/`), not fetched from Supabase at runtime — Supabase Storage hit its free-tier egress cap once already from exactly that traffic (Sep 2026), and Vercel's own 100GB/month allowance has way more headroom for it.
+Unit photos, payment QR codes, and the testimonials/customer-tags marquee images are all served straight from this repo (`public/unit-photos/`), not fetched from Supabase at runtime — Supabase Storage hit its free-tier egress cap once already from exactly that traffic (Sep 2026), and Vercel's own 100GB/month allowance has way more headroom for it. (The testimonials/customer-tags images were a later find — `src/lib/data.ts` had them hardcoded straight to Supabase URLs, quietly bypassing this whole fix until caught.)
 
-Supabase Storage (`unit-photos` bucket) stays the source of truth — the `units` table's `image_url`/`image_back_url`/`sample_photo_urls` columns still store the real Supabase Storage URL, same as before. `server/localImageUrl.ts` rewrites those to root-relative paths (`/unit-photos/...`) before they ever reach the client; `public/unit-photos/` just needs to actually contain the file at that path.
+Supabase Storage (`unit-photos` bucket) stays the source of truth for units — the `units` table's `image_url`/`image_back_url`/`sample_photo_urls` columns still store the real Supabase Storage URL, same as before. `server/localImageUrl.ts` rewrites those to root-relative paths (`/unit-photos/...`) before they ever reach the client. The testimonials/customer-tags images have no DB row to drive them (they're plain hardcoded data in `src/lib/data.ts`), so those paths are just written as `/unit-photos/...` directly — `npm run sync-images` keeps both kinds, plus payment QR codes, in sync by listing the `customer-tags/`, `reviews/pfp/`, and `payment-qr/` folders directly. Either way, `public/unit-photos/` just needs to actually contain the file at that path.
 
-So after uploading new/replaced photos to Supabase Storage (a new collection, a swapped photo, a new QR code), run:
+So after uploading new/replaced photos to Supabase Storage (a new collection, a swapped photo, a new QR code, a new testimonial), run:
 
 ```bash
 npm run sync-images

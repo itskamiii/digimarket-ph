@@ -53,10 +53,15 @@ async function main() {
     }
   }
 
-  const { data: qrFiles, error: qrErr } = await supabase.storage.from(BUCKET).list("payment-qr");
-  if (qrErr) throw new Error(`Failed to list payment-qr/: ${qrErr.message}`);
-  for (const f of qrFiles ?? []) {
-    if (/\.(jpe?g|png|webp)$/i.test(f.name)) keys.add(`payment-qr/${f.name}`);
+  // Folders the DB doesn't reference by column (payment QR codes, and the Testimonials/
+  // SocialProof marquee images hardcoded into src/lib/data.ts) — listed directly instead.
+  const FLAT_FOLDERS = ["payment-qr", "customer-tags", "reviews/pfp"];
+  for (const folder of FLAT_FOLDERS) {
+    const { data: files, error: listErr } = await supabase.storage.from(BUCKET).list(folder);
+    if (listErr) throw new Error(`Failed to list ${folder}/: ${listErr.message}`);
+    for (const f of files ?? []) {
+      if (/\.(jpe?g|png|webp)$/i.test(f.name)) keys.add(`${folder}/${f.name}`);
+    }
   }
 
   console.log(`Found ${keys.size} unique files to mirror.\n`);
