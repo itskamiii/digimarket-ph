@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Play, Sparkles, Zap } from "lucide-react";
-import heroCamera from "../assets/30th-collection.jpg";
+import heroCamera from "../assets/31st-collection.jpg";
 import { getLiveUnitsCount, type ProductsState } from "../hooks/useProducts";
 import { EASE } from "./Reveal";
 
@@ -141,7 +141,7 @@ export default function Hero({ products }: { products: ProductsState }) {
           <div className="relative overflow-hidden rounded-[2.5rem] border border-ink-900/10 bg-cream-50 shadow-[0_40px_90px_-30px_rgba(27,23,18,0.45)]">
             <img
               src={heroCamera}
-              alt="Flatlay of the 30th Collection — six vintage digital cameras styled by Digimarket_PH"
+              alt="Flatlay of the 31st Collection — twenty-one vintage digital cameras styled by Digimarket_PH"
               className="aspect-[4/5] w-full object-cover"
               width={880}
               height={1100}
@@ -157,7 +157,7 @@ export default function Hero({ products }: { products: ProductsState }) {
           >
             <div className="animate-float rounded-2xl glass px-4 py-3 shadow-xl shadow-ink-900/10">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-ink-400">Collection</p>
-              <p className="mt-0.5 font-display text-sm font-bold text-ink-900">30th</p>
+              <p className="mt-0.5 font-display text-sm font-bold text-ink-900">31st</p>
             </div>
           </motion.div>
 
